@@ -1,0 +1,1088 @@
+{
+    "info": {
+        "_postman_id": "7e2be366-6707-5276-a438-0392f6aea73c",
+        "name": "LAB8-Laravel-Products-API",
+        "description": "LAB 8 — API REST CRUD de produits avec Laravel.\n\n1. php artisan migrate --seed\n2. php artisan serve\n3. Lancer la collection avec le Collection Runner (dossiers dans l'ordre).\n\nLa variable baseUrl vaut http://127.0.0.1:8000/api.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "1. CRUD",
+            "description": "Cycle de vie complet d'un produit : création, lecture, modification, suppression.",
+            "item": [
+                {
+                    "name": "Créer un produit",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                                    "const product = pm.response.json().data;",
+                                    "pm.test(\"Le produit renvoyé correspond au corps envoyé\", () => {",
+                                    "    pm.expect(product.name).to.eql(\"Ordinateur portable Lenovo\");",
+                                    "    pm.expect(product.price).to.eql(\"8500.00\");",
+                                    "    pm.expect(product.quantity).to.eql(10);",
+                                    "});",
+                                    "pm.test(\"En-tête Location vers la nouvelle ressource\", () => {",
+                                    "    pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/products/\" + product.id);",
+                                    "});",
+                                    "// Les requêtes suivantes du dossier travaillent sur ce produit",
+                                    "pm.collectionVariables.set(\"productId\", product.id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ]
+                        },
+                        "description": "Crée un produit. Le script enregistre son id dans la variable productId.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Ordinateur portable Lenovo\",\n    \"description\": \"Intel Core i7, 16 Go RAM, SSD 512 Go\",\n    \"price\": 8500.0,\n    \"quantity\": 10\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Créer un produit dans une catégorie",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                                    "const product = pm.response.json().data;",
+                                    "pm.test(\"La catégorie est rattachée au produit\", () => {",
+                                    "    pm.expect(product.category_id).to.eql(Number(pm.collectionVariables.get(\"categoryId\")));",
+                                    "    pm.expect(product.category).to.have.property(\"name\");",
+                                    "});",
+                                    "pm.collectionVariables.set(\"productWithCategoryId\", product.id);"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ]
+                        },
+                        "description": "La catégorie {{categoryId}} doit exister (créée par php artisan db:seed).",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Nouveau produit\",\n    \"description\": \"Description test\",\n    \"price\": 49.9,\n    \"quantity\": 5,\n    \"category_id\": {{categoryId}}\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Lister les produits",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                                    "const body = pm.response.json();",
+                                    "pm.test(\"Réponse paginée : data, links et meta\", () => {",
+                                    "    pm.expect(body).to.have.all.keys(\"data\", \"links\", \"meta\");",
+                                    "    pm.expect(body.meta.per_page).to.eql(10);",
+                                    "    pm.expect(body.data.length).to.be.at.most(10);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Consulter un produit",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                                    "pm.test(\"Il s'agit du produit créé\", () => {",
+                                    "    pm.expect(pm.response.json().data.id).to.eql(Number(pm.collectionVariables.get(\"productId\")));",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products/{{productId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products",
+                                "{{productId}}"
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Modifier partiellement (PATCH)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                                    "const product = pm.response.json().data;",
+                                    "pm.test(\"Seuls price et quantity changent\", () => {",
+                                    "    pm.expect(product.price).to.eql(\"7900.00\");",
+                                    "    pm.expect(product.quantity).to.eql(15);",
+                                    "    pm.expect(product.name).to.eql(\"Ordinateur portable Lenovo\");",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products/{{productId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products",
+                                "{{productId}}"
+                            ]
+                        },
+                        "description": "",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"price\": 7900.0,\n    \"quantity\": 15\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Modifier complètement (PUT)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                                    "const product = pm.response.json().data;",
+                                    "pm.test(\"Tous les champs sont remplacés\", () => {",
+                                    "    pm.expect(product.name).to.eql(\"Lenovo ThinkPad E14\");",
+                                    "    pm.expect(product.description).to.eql(\"Intel Core i5, 16 Go RAM\");",
+                                    "    pm.expect(product.price).to.eql(\"7200.00\");",
+                                    "    pm.expect(product.quantity).to.eql(8);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products/{{productId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products",
+                                "{{productId}}"
+                            ]
+                        },
+                        "description": "",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Lenovo ThinkPad E14\",\n    \"description\": \"Intel Core i5, 16 Go RAM\",\n    \"price\": 7200.0,\n    \"quantity\": 8\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Supprimer le produit",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"204 No Content\", () => pm.response.to.have.status(204));",
+                                    "pm.test(\"Aucun corps de réponse\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products/{{productId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products",
+                                "{{productId}}"
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Consulter le produit supprimé (404)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"404 Not Found\", () => pm.response.to.have.status(404));",
+                                    "pm.test(\"Message JSON court\", () => {",
+                                    "    pm.expect(pm.response.json()).to.eql({ message: \"Ressource introuvable.\" });",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products/{{productId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products",
+                                "{{productId}}"
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Supprimer le produit avec catégorie",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"204 No Content\", () => pm.response.to.have.status(204));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products/{{productWithCategoryId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products",
+                                "{{productWithCategoryId}}"
+                            ]
+                        },
+                        "description": "Nettoyage : la collection peut être relancée sans accumuler de données."
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "2. Filtrage, tri et pagination",
+            "description": "Nécessite les données de démonstration : php artisan db:seed.",
+            "item": [
+                {
+                    "name": "Deuxième page",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                                    "pm.test(\"meta.current_page vaut 2\", () => pm.expect(pm.response.json().meta.current_page).to.eql(2));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products?page=2",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ],
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "2"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Filtrer par nom",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                                    "const products = pm.response.json().data;",
+                                    "pm.test(\"Au moins un résultat\", () => pm.expect(products).to.not.be.empty);",
+                                    "pm.test(\"Chaque nom contient « Lenovo »\", () => {",
+                                    "    products.forEach(p => pm.expect(p.name.toLowerCase()).to.include(\"lenovo\"));",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products?name=Lenovo",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ],
+                            "query": [
+                                {
+                                    "key": "name",
+                                    "value": "Lenovo"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Prix minimum",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                                    "pm.test(\"Chaque prix est >= 5000\", () => {",
+                                    "    pm.response.json().data.forEach(p => pm.expect(Number(p.price)).to.be.at.least(5000));",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products?price_min=5000",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ],
+                            "query": [
+                                {
+                                    "key": "price_min",
+                                    "value": "5000"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Prix maximum seul",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"200 OK (price_max accepté sans price_min)\", () => pm.response.to.have.status(200));",
+                                    "pm.test(\"Chaque prix est <= 1000\", () => {",
+                                    "    pm.response.json().data.forEach(p => pm.expect(Number(p.price)).to.be.at.most(1000));",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products?price_max=1000",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ],
+                            "query": [
+                                {
+                                    "key": "price_max",
+                                    "value": "1000"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Intervalle de prix",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                                    "pm.test(\"Chaque prix est compris entre 5000 et 12000\", () => {",
+                                    "    pm.response.json().data.forEach(p => pm.expect(Number(p.price)).to.be.within(5000, 12000));",
+                                    "});",
+                                    "pm.test(\"Les filtres sont conservés dans les liens\", () => {",
+                                    "    pm.expect(pm.response.json().links.first).to.include(\"price_min=5000\").and.include(\"price_max=12000\");",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products?price_min=5000&price_max=12000",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ],
+                            "query": [
+                                {
+                                    "key": "price_min",
+                                    "value": "5000"
+                                },
+                                {
+                                    "key": "price_max",
+                                    "value": "12000"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Tri décroissant par prix",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                                    "pm.test(\"Les prix sont décroissants\", () => {",
+                                    "    const prices = pm.response.json().data.map(p => Number(p.price));",
+                                    "    prices.slice(1).forEach((price, i) => pm.expect(price).to.be.at.most(prices[i]));",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products?sort=price&direction=desc",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ],
+                            "query": [
+                                {
+                                    "key": "sort",
+                                    "value": "price"
+                                },
+                                {
+                                    "key": "direction",
+                                    "value": "desc"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Tri multi-colonnes",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                                    "pm.test(\"Tri par prix puis par quantité\", () => {",
+                                    "    const rows = pm.response.json().data;",
+                                    "    rows.slice(1).forEach((cur, i) => {",
+                                    "        const prev = rows[i];",
+                                    "        pm.expect(Number(cur.price)).to.be.at.least(Number(prev.price));",
+                                    "        // À prix égal, la quantité départage",
+                                    "        if (Number(cur.price) === Number(prev.price)) {",
+                                    "            pm.expect(cur.quantity).to.be.at.least(prev.quantity);",
+                                    "        }",
+                                    "    });",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products?sort=price,quantity&direction=asc",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ],
+                            "query": [
+                                {
+                                    "key": "sort",
+                                    "value": "price,quantity"
+                                },
+                                {
+                                    "key": "direction",
+                                    "value": "asc"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Filtre + tri + pagination combinés",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"200 OK\", () => pm.response.to.have.status(200));",
+                                    "const products = pm.response.json().data;",
+                                    "pm.test(\"Tous les critères sont respectés\", () => {",
+                                    "    products.forEach(p => {",
+                                    "        pm.expect(p.name.toLowerCase()).to.include(\"lenovo\");",
+                                    "        pm.expect(Number(p.price)).to.be.within(5000, 12000);",
+                                    "    });",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products?name=Lenovo&price_min=5000&price_max=12000&sort=price&direction=desc&page=1",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ],
+                            "query": [
+                                {
+                                    "key": "name",
+                                    "value": "Lenovo"
+                                },
+                                {
+                                    "key": "price_min",
+                                    "value": "5000"
+                                },
+                                {
+                                    "key": "price_max",
+                                    "value": "12000"
+                                },
+                                {
+                                    "key": "sort",
+                                    "value": "price"
+                                },
+                                {
+                                    "key": "direction",
+                                    "value": "desc"
+                                },
+                                {
+                                    "key": "page",
+                                    "value": "1"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "3. Validation (erreurs 422)",
+            "description": "Chaque requête doit être refusée avec la liste des erreurs.",
+            "item": [
+                {
+                    "name": "Créer avec un corps vide",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"422 Unprocessable\", () => pm.response.to.have.status(422));",
+                                    "pm.test(\"name, price et quantity sont obligatoires\", () => {",
+                                    "    pm.expect(pm.response.json().errors).to.have.all.keys(\"name\", \"price\", \"quantity\");",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ]
+                        },
+                        "description": "",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Créer avec nom vide et valeurs négatives",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"422 Unprocessable\", () => pm.response.to.have.status(422));",
+                                    "const errors = pm.response.json().errors;",
+                                    "pm.test(\"Messages de validation attendus\", () => {",
+                                    "    pm.expect(errors.name[0]).to.eql(\"The name field is required.\");",
+                                    "    pm.expect(errors.price[0]).to.eql(\"The price field must be at least 0.\");",
+                                    "    pm.expect(errors.quantity[0]).to.eql(\"The quantity field must be at least 0.\");",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ]
+                        },
+                        "description": "",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"\",\n    \"description\": \"Produit de test\",\n    \"price\": -100,\n    \"quantity\": -5\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Créer avec une catégorie inexistante",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"422 Unprocessable\", () => pm.response.to.have.status(422));",
+                                    "pm.test(\"category_id est refusé\", () => {",
+                                    "    pm.expect(pm.response.json().errors.category_id[0]).to.eql(\"The selected category id is invalid.\");",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ]
+                        },
+                        "description": "",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Produit orphelin\",\n    \"price\": 10,\n    \"quantity\": 1,\n    \"category_id\": 999999\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "price_max inférieur à price_min",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"422 Unprocessable\", () => pm.response.to.have.status(422));",
+                                    "pm.test(\"Erreur sur price_max\", () => pm.expect(pm.response.json().errors).to.have.property(\"price_max\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products?price_min=5000&price_max=100",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ],
+                            "query": [
+                                {
+                                    "key": "price_min",
+                                    "value": "5000"
+                                },
+                                {
+                                    "key": "price_max",
+                                    "value": "100"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Direction de tri invalide",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"422 Unprocessable\", () => pm.response.to.have.status(422));",
+                                    "pm.test(\"Erreur sur direction\", () => pm.expect(pm.response.json().errors).to.have.property(\"direction\"));"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/products?sort=price&direction=up",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "products"
+                            ],
+                            "query": [
+                                {
+                                    "key": "sort",
+                                    "value": "price"
+                                },
+                                {
+                                    "key": "direction",
+                                    "value": "up"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                }
+            ]
+        }
+    ],
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://127.0.0.1:8000/api"
+        },
+        {
+            "key": "categoryId",
+            "value": "2"
+        },
+        {
+            "key": "productId",
+            "value": ""
+        },
+        {
+            "key": "productWithCategoryId",
+            "value": ""
+        }
+    ]
+}
